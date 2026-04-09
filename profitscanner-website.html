@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Profit Scanner — Find the best deals on Jobalots</title>
+<meta name="description" content="AI-powered Chrome extension that scans Jobalots and ranks every lot by real eBay profit. See exactly what you'll make after all fees.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800;900&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --orange: #FF5C00;
+    --orange-light: #FF7A2B;
+    --orange-pale: #FFF0E8;
+    --black: #0A0A0A;
+    --dark: #1A1A1A;
+    --mid: #555;
+    --light: #F5F5F5;
+    --white: #FFFFFF;
+    --border: #E8E8E8;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Barlow', sans-serif;
+    background: var(--white);
+    color: var(--black);
+    overflow-x: hidden;
+  }
+
+  /* ── Nav ── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    background: rgba(255,255,255,0.95);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 40px;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 60px;
+  }
+
+  .nav-logo {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 22px; font-weight: 900; letter-spacing: -0.5px;
+    color: var(--black);
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  .nav-logo span { color: var(--orange); }
+
+  .nav-links { display: flex; align-items: center; gap: 32px; }
+  .nav-links a { font-size: 14px; font-weight: 500; color: var(--mid); text-decoration: none; transition: color 0.15s; }
+  .nav-links a:hover { color: var(--black); }
+
+  .btn-nav {
+    background: var(--orange); color: white;
+    border: none; border-radius: 6px;
+    padding: 9px 20px; font-size: 14px; font-weight: 600;
+    cursor: pointer; font-family: 'Barlow', sans-serif;
+    transition: background 0.15s, transform 0.1s;
+    text-decoration: none; display: inline-block;
+  }
+  .btn-nav:hover { background: var(--orange-light); transform: translateY(-1px); }
+
+  /* ── Hero ── */
+  .hero {
+    padding: 140px 40px 100px;
+    max-width: 1100px; margin: 0 auto;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 60px; align-items: center;
+  }
+
+  .hero-eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--orange-pale); color: var(--orange);
+    font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px;
+    padding: 6px 14px; border-radius: 20px;
+    border: 1px solid rgba(255,92,0,0.2);
+    margin-bottom: 20px;
+  }
+
+  .hero-eyebrow::before { content: ''; width: 6px; height: 6px; background: var(--orange); border-radius: 50%; }
+
+  h1 {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 72px; font-weight: 900; line-height: 0.95;
+    letter-spacing: -1px;
+    margin-bottom: 24px;
+  }
+
+  h1 .accent { color: var(--orange); display: block; }
+
+  .hero-sub {
+    font-size: 18px; color: var(--mid); line-height: 1.7;
+    margin-bottom: 36px; max-width: 440px;
+  }
+
+  .hero-btns { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+
+  .btn-primary {
+    background: var(--orange); color: white;
+    border: none; border-radius: 8px;
+    padding: 14px 28px; font-size: 16px; font-weight: 700;
+    cursor: pointer; font-family: 'Barlow', sans-serif;
+    transition: background 0.15s, transform 0.1s;
+    text-decoration: none; display: inline-flex; align-items: center; gap: 8px;
+  }
+  .btn-primary:hover { background: var(--orange-light); transform: translateY(-2px); }
+
+  .btn-ghost {
+    background: transparent; color: var(--black);
+    border: 1.5px solid var(--border); border-radius: 8px;
+    padding: 14px 28px; font-size: 15px; font-weight: 600;
+    cursor: pointer; font-family: 'Barlow', sans-serif;
+    transition: border-color 0.15s, transform 0.1s;
+    text-decoration: none; display: inline-block;
+  }
+  .btn-ghost:hover { border-color: var(--black); transform: translateY(-2px); }
+
+  .hero-note { font-size: 13px; color: #999; margin-top: 14px; }
+
+  /* ── Hero visual ── */
+  .hero-visual {
+    position: relative;
+  }
+
+  .mockup-card {
+    background: var(--black);
+    border-radius: 16px;
+    padding: 0;
+    overflow: hidden;
+    box-shadow: 0 40px 80px rgba(0,0,0,0.2), 0 0 0 1px rgba(255,255,255,0.05);
+  }
+
+  .mockup-bar {
+    background: #1a1a1a;
+    padding: 12px 16px;
+    display: flex; align-items: center; gap: 8px;
+    border-bottom: 1px solid #2a2a2a;
+  }
+
+  .mockup-dot { width: 10px; height: 10px; border-radius: 50%; }
+  .dot-red { background: #FF5F57; }
+  .dot-yellow { background: #FEBC2E; }
+  .dot-green { background: #28C840; }
+
+  .mockup-body { padding: 16px; }
+
+  .mock-header {
+    background: #0f0f1a;
+    border-bottom: 2px solid var(--orange);
+    padding: 8px 12px;
+    font-size: 11px; font-weight: 700;
+    color: #e8e4ff;
+    display: flex; align-items: center; gap: 6px;
+    margin-bottom: 8px; border-radius: 6px 6px 0 0;
+  }
+
+  .mock-lot {
+    background: #111;
+    border: 1px solid #222;
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 6px;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px;
+    animation: fadeUp 0.4s ease forwards;
+    opacity: 0;
+  }
+
+  .mock-lot:nth-child(1) { animation-delay: 0.2s; }
+  .mock-lot:nth-child(2) { animation-delay: 0.4s; }
+  .mock-lot:nth-child(3) { animation-delay: 0.6s; }
+  .mock-lot:nth-child(4) { animation-delay: 0.8s; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .mock-lot.hot { border-color: var(--orange); background: #1a0a00; }
+
+  .mock-lot-info { flex: 1; min-width: 0; }
+  .mock-lot-name { font-size: 11px; font-weight: 600; color: #e8e4ff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mock-lot-sub  { font-size: 10px; color: #666; margin-top: 2px; }
+  .mock-lot-profit { font-size: 11px; font-weight: 700; color: #4ade80; }
+
+  .mock-score {
+    font-size: 14px; font-weight: 900;
+    padding: 4px 9px; border-radius: 6px;
+    flex-shrink: 0;
+  }
+  .score-hot  { background: #1a3a1a; color: #4ade80; }
+  .score-mid  { background: #2a2a00; color: #facc15; }
+  .score-low  { background: #2a1a1a; color: #f87171; }
+
+  .mock-crown { font-size: 10px; background: var(--orange); color: white; padding: 2px 7px; border-radius: 4px; font-weight: 700; flex-shrink: 0; }
+
+  /* ── Stats bar ── */
+  .stats-bar {
+    background: var(--black);
+    padding: 40px;
+    display: flex; justify-content: center; gap: 80px;
+  }
+
+  .stat-item { text-align: center; }
+  .stat-num {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 48px; font-weight: 900; color: var(--orange);
+    line-height: 1;
+  }
+  .stat-label { font-size: 14px; color: #888; margin-top: 4px; }
+
+  /* ── How it works ── */
+  .section { padding: 100px 40px; max-width: 1100px; margin: 0 auto; }
+
+  .section-label {
+    font-size: 12px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 2px; color: var(--orange);
+    margin-bottom: 12px;
+  }
+
+  h2 {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 52px; font-weight: 900; line-height: 1;
+    letter-spacing: -0.5px; margin-bottom: 16px;
+  }
+
+  h2 em { color: var(--orange); font-style: normal; }
+
+  .section-sub { font-size: 18px; color: var(--mid); max-width: 500px; line-height: 1.6; margin-bottom: 60px; }
+
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; }
+
+  .step {
+    border: 1.5px solid var(--border);
+    border-radius: 12px; padding: 32px;
+    position: relative;
+    transition: border-color 0.2s, transform 0.2s;
+  }
+  .step:hover { border-color: var(--orange); transform: translateY(-4px); }
+
+  .step-num {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 64px; font-weight: 900;
+    color: var(--orange-pale); line-height: 1;
+    margin-bottom: 16px;
+  }
+
+  .step h3 { font-size: 20px; font-weight: 700; margin-bottom: 10px; }
+  .step p  { font-size: 15px; color: var(--mid); line-height: 1.6; }
+
+  /* ── Features ── */
+  .features-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; }
+
+  .feature {
+    background: var(--light);
+    border-radius: 12px; padding: 28px 32px;
+    display: flex; gap: 20px; align-items: flex-start;
+    transition: background 0.2s;
+  }
+  .feature:hover { background: var(--orange-pale); }
+
+  .feature-icon {
+    width: 44px; height: 44px; flex-shrink: 0;
+    background: var(--orange); border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+  }
+
+  .feature h3 { font-size: 17px; font-weight: 700; margin-bottom: 6px; }
+  .feature p  { font-size: 14px; color: var(--mid); line-height: 1.6; }
+
+  /* ── Pricing ── */
+  .pricing-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; max-width: 700px; }
+
+  .price-card {
+    border: 1.5px solid var(--border);
+    border-radius: 16px; padding: 36px;
+  }
+
+  .price-card.featured {
+    border-color: var(--orange);
+    background: var(--black); color: white;
+    position: relative;
+  }
+
+  .featured-badge {
+    position: absolute; top: -12px; left: 50%; transform: translateX(-50%);
+    background: var(--orange); color: white;
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px;
+    padding: 4px 16px; border-radius: 20px;
+  }
+
+  .price-plan { font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--mid); margin-bottom: 12px; }
+  .price-card.featured .price-plan { color: #888; }
+
+  .price-amount {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 56px; font-weight: 900; line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .price-period { font-size: 14px; color: var(--mid); margin-bottom: 24px; }
+  .price-card.featured .price-period { color: #888; }
+
+  .price-features { list-style: none; margin-bottom: 28px; }
+  .price-features li {
+    font-size: 15px; padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .price-card.featured .price-features li { border-color: #222; }
+  .price-features li::before { content: '✓'; color: var(--orange); font-weight: 700; }
+
+  .btn-price-free {
+    width: 100%; padding: 13px; border-radius: 8px; font-size: 15px; font-weight: 700;
+    border: 1.5px solid var(--border); background: transparent; cursor: pointer;
+    font-family: 'Barlow', sans-serif; transition: border-color 0.15s;
+  }
+  .btn-price-free:hover { border-color: var(--black); }
+
+  .btn-price-pro {
+    width: 100%; padding: 13px; border-radius: 8px; font-size: 15px; font-weight: 700;
+    border: none; background: var(--orange); color: white; cursor: pointer;
+    font-family: 'Barlow', sans-serif; transition: background 0.15s;
+  }
+  .btn-price-pro:hover { background: var(--orange-light); }
+
+  /* ── Testimonials ── */
+  .testimonials { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+
+  .testimonial {
+    background: var(--light); border-radius: 12px; padding: 28px;
+  }
+
+  .testimonial-text { font-size: 15px; line-height: 1.7; color: var(--dark); margin-bottom: 20px; }
+  .testimonial-text::before { content: '"'; font-size: 40px; color: var(--orange); line-height: 0; vertical-align: -16px; margin-right: 4px; }
+
+  .testimonial-author { display: flex; align-items: center; gap: 12px; }
+  .author-avatar {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: var(--orange); color: white;
+    font-size: 14px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .author-name { font-size: 14px; font-weight: 700; }
+  .author-sub  { font-size: 12px; color: var(--mid); }
+
+  /* ── CTA ── */
+  .cta-section {
+    background: var(--black);
+    padding: 100px 40px;
+    text-align: center;
+  }
+
+  .cta-section h2 { color: white; margin-bottom: 16px; }
+  .cta-section p  { font-size: 18px; color: #888; margin-bottom: 40px; }
+
+  /* ── Footer ── */
+  footer {
+    background: var(--black);
+    border-top: 1px solid #1a1a1a;
+    padding: 32px 40px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+
+  .footer-logo {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 18px; font-weight: 900; color: white;
+  }
+  .footer-logo span { color: var(--orange); }
+  .footer-copy { font-size: 13px; color: #555; }
+
+  /* ── Responsive ── */
+  @media (max-width: 768px) {
+    .hero { grid-template-columns: 1fr; padding: 100px 24px 60px; gap: 40px; }
+    h1 { font-size: 52px; }
+    .steps { grid-template-columns: 1fr; }
+    .features-grid { grid-template-columns: 1fr; }
+    .pricing-grid { grid-template-columns: 1fr; }
+    .testimonials { grid-template-columns: 1fr; }
+    .stats-bar { gap: 40px; flex-wrap: wrap; }
+    nav { padding: 0 24px; }
+    .nav-links { display: none; }
+    .section { padding: 60px 24px; }
+    footer { flex-direction: column; gap: 12px; text-align: center; }
+  }
+
+  /* ── Animations ── */
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(30px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .hero-left > * {
+    animation: slideIn 0.6s ease forwards;
+    opacity: 0;
+  }
+  .hero-left > *:nth-child(1) { animation-delay: 0.1s; }
+  .hero-left > *:nth-child(2) { animation-delay: 0.2s; }
+  .hero-left > *:nth-child(3) { animation-delay: 0.3s; }
+  .hero-left > *:nth-child(4) { animation-delay: 0.4s; }
+  .hero-left > *:nth-child(5) { animation-delay: 0.5s; }
+</style>
+</head>
+<body>
+
+<!-- Nav -->
+<nav>
+  <div class="nav-logo">📦 Profit<span>Scanner</span></div>
+  <div class="nav-links">
+    <a href="#how">How it works</a>
+    <a href="#features">Features</a>
+    <a href="#pricing">Pricing</a>
+  </div>
+  <a href="#pricing" class="btn-nav">Get started free →</a>
+</nav>
+
+<!-- Hero -->
+<section style="background: white;">
+  <div class="hero">
+    <div class="hero-left">
+      <div class="hero-eyebrow">Chrome Extension for eBay Resellers</div>
+      <h1>Stop guessing.<span class="accent">Start profiting.</span></h1>
+      <p class="hero-sub">Profit Scanner analyses every lot on Jobalots in seconds — ranking them by real eBay profit after all fees, so you only buy what makes money.</p>
+      <div class="hero-btns">
+        <a href="#pricing" class="btn-primary">🔍 Get it free →</a>
+        <a href="#how" class="btn-ghost">See how it works</a>
+      </div>
+      <p class="hero-note">Free plan includes 20 scans/day. No credit card required.</p>
+    </div>
+    <div class="hero-visual">
+      <div class="mockup-card">
+        <div class="mockup-bar">
+          <div class="mockup-dot dot-red"></div>
+          <div class="mockup-dot dot-yellow"></div>
+          <div class="mockup-dot dot-green"></div>
+          <span style="font-size:11px;color:#555;margin-left:8px;">jobalots.com — Profit Scanner active</span>
+        </div>
+        <div class="mockup-body">
+          <div class="mock-header">📦 Profit Rankings — 24 lots scanned · sorted by profit</div>
+          <div class="mock-lot hot">
+            <div class="mock-crown">👑 #1</div>
+            <div class="mock-lot-info">
+              <div class="mock-lot-name">ASUS Laptop Bundle × 3</div>
+              <div class="mock-lot-sub">Buy £240 · eBay avg £389 · +£84 profit</div>
+            </div>
+            <div class="mock-lot-profit">+£84</div>
+            <div class="mock-score score-hot">9.2</div>
+          </div>
+          <div class="mock-lot">
+            <div class="mock-lot-info">
+              <div class="mock-lot-name">DeWalt Power Tools Mixed</div>
+              <div class="mock-lot-sub">Buy £85 · eBay avg £142 · +£31 profit</div>
+            </div>
+            <div class="mock-lot-profit">+£31</div>
+            <div class="mock-score score-hot">8.1</div>
+          </div>
+          <div class="mock-lot">
+            <div class="mock-lot-info">
+              <div class="mock-lot-name">Mixed Clothing Pallet × 40</div>
+              <div class="mock-lot-sub">Buy £45 · eBay avg £58 · +£4 profit</div>
+            </div>
+            <div class="mock-lot-profit" style="color:#facc15">+£4</div>
+            <div class="mock-score score-mid">5.4</div>
+          </div>
+          <div class="mock-lot">
+            <div class="mock-lot-info">
+              <div class="mock-lot-name">Ceramic Kitchenware Set</div>
+              <div class="mock-lot-sub">Buy £32 · eBay avg £28 · -£9 loss</div>
+            </div>
+            <div class="mock-lot-profit" style="color:#f87171">-£9</div>
+            <div class="mock-score score-low">2.1</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Stats bar -->
+<div class="stats-bar">
+  <div class="stat-item">
+    <div class="stat-num">20+</div>
+    <div class="stat-label">lots scanned per minute</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-num">100%</div>
+    <div class="stat-label">real eBay sold prices</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-num">£0</div>
+    <div class="stat-label">to get started</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-num">4</div>
+    <div class="stat-label">fees accounted for</div>
+  </div>
+</div>
+
+<!-- How it works -->
+<section id="how">
+  <div class="section">
+    <div class="section-label">How it works</div>
+    <h2>Three steps to <em>better deals</em></h2>
+    <p class="section-sub">Install the extension, browse Jobalots like normal, and let the AI do the hard work.</p>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">01</div>
+        <h3>Install the extension</h3>
+        <p>Add Profit Scanner to Chrome in under 60 seconds. Create your free account and you're ready to go.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">02</div>
+        <h3>Browse Jobalots</h3>
+        <p>Go to any Jobalots listing page and click the Profit Scanner icon. It scans all lots automatically — even across multiple pages.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">03</div>
+        <h3>Buy the best deals</h3>
+        <p>Every lot gets ranked by real profit. Lots scoring 8+/10 are auto-liked. You see exactly what you'll make after eBay fees, promoted listings, and shipping.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Features -->
+<section id="features" style="background: var(--light); padding: 100px 0;">
+  <div class="section" style="padding-top: 0; padding-bottom: 0;">
+    <div class="section-label">Features</div>
+    <h2>Everything a reseller <em>actually needs</em></h2>
+    <p class="section-sub">Built by resellers, for resellers. Every feature solves a real problem.</p>
+    <div class="features-grid">
+      <div class="feature">
+        <div class="feature-icon">📊</div>
+        <div>
+          <h3>Real eBay sold prices</h3>
+          <p>Checks actual completed eBay listings — not guesses. Sees what items really sell for, with links to the evidence.</p>
+        </div>
+      </div>
+      <div class="feature">
+        <div class="feature-icon">💰</div>
+        <div>
+          <h3>Full fee calculator</h3>
+          <p>Shows profit after eBay fees (12.8%), 15% promoted listings, and shipping. No hidden surprises.</p>
+        </div>
+      </div>
+      <div class="feature">
+        <div class="feature-icon">📄</div>
+        <div>
+          <h3>Multi-page scanning</h3>
+          <p>Scan up to 10 pages of Jobalots at once — hundreds of lots ranked in one go.</p>
+        </div>
+      </div>
+      <div class="feature">
+        <div class="feature-icon">❤️</div>
+        <div>
+          <h3>Auto-likes the best deals</h3>
+          <p>Any lot scoring 8 or above gets automatically liked on Jobalots so you never lose track of the good ones.</p>
+        </div>
+      </div>
+      <div class="feature">
+        <div class="feature-icon">⚠️</div>
+        <div>
+          <h3>Risk warnings</h3>
+          <p>Flags high-risk lots — items with high return rates, poor demand, or condition issues that eat into your margins.</p>
+        </div>
+      </div>
+      <div class="feature">
+        <div class="feature-icon">🏆</div>
+        <div>
+          <h3>Profit rankings sidebar</h3>
+          <p>A ranked list of every lot on the page — sorted by profit, with eBay evidence links right there.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Pricing -->
+<section id="pricing">
+  <div class="section">
+    <div class="section-label">Pricing</div>
+    <h2>Start free. <em>Upgrade when ready.</em></h2>
+    <p class="section-sub">No contracts. Cancel any time. Start making better buying decisions today.</p>
+    <div class="pricing-grid">
+      <div class="price-card">
+        <div class="price-plan">Free</div>
+        <div class="price-amount">£0</div>
+        <div class="price-period">forever</div>
+        <ul class="price-features">
+          <li>20 scans per day</li>
+          <li>eBay profit calculator</li>
+          <li>Auto-like 8+ deals</li>
+          <li>Rankings sidebar</li>
+          <li>1 page at a time</li>
+        </ul>
+        <button class="btn-price-free" onclick="window.location.href='#install'">Get started free</button>
+      </div>
+      <div class="price-card featured">
+        <div class="featured-badge">Most popular</div>
+        <div class="price-plan">Pro</div>
+        <div class="price-amount">£4.99</div>
+        <div class="price-period">per month</div>
+        <ul class="price-features">
+          <li>Unlimited scans</li>
+          <li>eBay profit calculator</li>
+          <li>Auto-like 8+ deals</li>
+          <li>Rankings sidebar</li>
+          <li>Up to 10 pages at once</li>
+          <li>eBay sold evidence links</li>
+          <li>Priority support</li>
+        </ul>
+        <button class="btn-price-pro" onclick="window.location.href='#install'">Start Pro — £4.99/mo</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Testimonials -->
+<section style="background: var(--light); padding: 100px 0;">
+  <div class="section" style="padding-top:0;padding-bottom:0;">
+    <div class="section-label">What resellers say</div>
+    <h2>Real results from <em>real sellers</em></h2>
+    <p class="section-sub" style="margin-bottom:40px">Join resellers who are buying smarter every day.</p>
+    <div class="testimonials">
+      <div class="testimonial">
+        <p class="testimonial-text">I used to spend an hour going through lots manually. Now I scan 3 pages in 30 seconds and only look at the green ones. Bought my first 9/10 lot last week — made £60 profit.</p>
+        <div class="testimonial-author">
+          <div class="author-avatar">JM</div>
+          <div>
+            <div class="author-name">Jamie M.</div>
+            <div class="author-sub">eBay seller, West Midlands</div>
+          </div>
+        </div>
+      </div>
+      <div class="testimonial">
+        <p class="testimonial-text">The fee calculator alone is worth it. I kept buying lots that looked cheap but after eBay fees I was barely breaking even. Now I see the real profit before I bid.</p>
+        <div class="testimonial-author">
+          <div class="author-avatar">SR</div>
+          <div>
+            <div class="author-name">Sarah R.</div>
+            <div class="author-sub">Car boot & eBay seller</div>
+          </div>
+        </div>
+      </div>
+      <div class="testimonial">
+        <p class="testimonial-text">The eBay sold links are brilliant — I can see exactly what sold and for how much before I commit. It's like having a research assistant watching eBay for me.</p>
+        <div class="testimonial-author">
+          <div class="author-avatar">DK</div>
+          <div>
+            <div class="author-name">Dave K.</div>
+            <div class="author-sub">Full-time reseller</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section id="install" class="cta-section">
+  <h2 style="color:white">Ready to buy smarter?</h2>
+  <p>Install Profit Scanner free and start finding deals that actually make money.</p>
+  <a href="#" class="btn-primary" style="font-size:18px;padding:16px 36px;display:inline-flex;">
+    🔍 Install free — takes 60 seconds
+  </a>
+  <p style="color:#555;font-size:13px;margin-top:16px;">No credit card required · Free plan available · Cancel anytime</p>
+</section>
+
+<!-- Footer -->
+<footer>
+  <div class="footer-logo">📦 Profit<span>Scanner</span></div>
+  <div class="footer-copy">© 2026 Profit Scanner. Built for eBay resellers.</div>
+</footer>
+
+</body>
+</html>
